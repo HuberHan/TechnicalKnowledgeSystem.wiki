@@ -14,6 +14,11 @@
 
 # BroadcastReceiver的注册方式以及区别？
 
+# SharedPreference的实现原理？是否支持跨进程？跨进程读写有什么问题？
+
+# RecyclerView缓存机制？
+[让你彻底掌握RecycleView的缓存机制](https://www.jianshu.com/p/3e9aa4bdaefd)
+
 
 # Android消息机制
 ## 消息机制的组成
