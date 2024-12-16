@@ -175,8 +175,8 @@ MeasureSpec分为根View即DecorView的MeasureSpec和其他View的MeasureSpec，
 
 ## SurfaceFlinger进程合成送显
 
-
-
+# Android应用启动优化
+[常见的启动优化思路](https://mp.weixin.qq.com/s/wQCfsofy10PUUC_D3F8ZJA)
 
 
 
