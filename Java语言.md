@@ -42,6 +42,7 @@ JDK动态代理、Hook、热修复框架、插件化框架等
 16. 注解的实现原理？ 
 17. Java是值传递还是引用传递？
 值传递
+18. Java的引用类型以及使用场景？
 
 # Java集合
 1. Java集合框架分为Collection和Map两大类，Collection又分为List、Set以及Queue三大类；
@@ -72,3 +73,11 @@ JDK动态代理、Hook、热修复框架、插件化框架等
 * BlockingQueue的子类有ArrayBlockingQueue（基于数组的有界队列）、LinkedBlockingQueue（基于单链表的有界/无界队列）、PriorityBlockingQueue（按优先级排序的无界队列）、SynchronousQueue（不存储元素的队列）、DelayQueue（支持延迟获取的队列）
 
 # Java多线程
+
+
+# Kotlin的语言特性
+## 扩展函数/属性
+* 扩展函数会被编译器处理成一个静态函数，函数的第一个参数是扩展的类的一个实例，扩展函数的调用是静态解析，因此和变量的声明类型有关，和运行时类型无关；
+* 扩展属性会被编译器处理成对应的函数，因为扩展属性无法变成实际的成员变量，只能提供读写方法；
+
+
