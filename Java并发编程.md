@@ -1,8 +1,5 @@
-# 路线图
-![image](https://github.com/user-attachments/assets/036b0a92-ba24-4104-a0e7-e0dfc40b38c1)
-
-
 # Java多线程基础
+![image](https://github.com/user-attachments/assets/036b0a92-ba24-4104-a0e7-e0dfc40b38c1)
 ## 线程与进程
 * 程序是一个可执行的代码文件；
 * 进程是一个运行中的程序，操作系统管理和分配资源的最小单元；
@@ -78,6 +75,7 @@
 
 
 # Java多线程进阶
+![image](https://github.com/user-attachments/assets/b0ae74c9-2e65-4875-829d-05ce95dc6669)
 ## 单例模式
 * 线程安全问题：懒汉模式/按需创建在多线程场景下会创建多个实例的问题
 * 线程安全的单例模式：
@@ -95,6 +93,8 @@
 5. TIMED_WAITING：调用sleep/wait/join/park等方法后
 6. TERMINATED：线程执行结束
 
+## 线程优先级
+* 
 
 
 
