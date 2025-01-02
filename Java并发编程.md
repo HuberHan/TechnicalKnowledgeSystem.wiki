@@ -96,5 +96,9 @@
 ## 线程优先级
 * 
 
+## 线程异常处理
+* 单个线程设置异常处理器：setUncaughtExceptionHandler（Thread类的成员方法）
+* 所有线程设置异常处理器：setDefaultUncaughtExceptionHandler（Thread类的静态方法）
+
 
 
