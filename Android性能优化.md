@@ -86,7 +86,22 @@
 
 
 
+# 优化思路
+## 空间换时间
+### 缓存
+* View缓存：RecycleView、ViewHolder
+* Message缓存：Handler机制中的Message缓存池
+* 线程池统一：复用已创建的线程
+* 数据结构选型：Map/Set查找速度快
 
+### 同步转异步
+* 主线程耗时任务异步化
+
+
+### 按需加载/创建
+* ViewStub：对部分布局进行按需inflate
+* Wrapper：对创建耗时的对象进行组合，延迟至实际访问对象时再创建
+* 
 
 
 
