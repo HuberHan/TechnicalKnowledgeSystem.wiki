@@ -106,6 +106,8 @@
 * 所有线程设置异常处理器：setDefaultUncaughtExceptionHandler（Thread类的静态方法）
 
 ## Java并发机制的底层实现
+![image](https://github.com/user-attachments/assets/1b5fdaeb-a63a-4050-97cf-752a3371874b)
+
 ### volatile
 * 作用：解决多线程访问共享变量时的可见性问题；
 * 底层实现：对volatile关键字修饰的变量进行写操作时，对应的汇编代码中会多一个Lock前缀的指令；Lock前缀的指令会强制将变量的值更新到内存中，同时其他线程内部的缓存值被置为无效，再次访问必须从内存中读取最新的变量值；
