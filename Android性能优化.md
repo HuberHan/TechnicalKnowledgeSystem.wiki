@@ -9,20 +9,26 @@
 > 关注应用的Activity启动耗时主要参考ThisTime的值；
 > 关注系统启动应用的耗时主要参考WaitTime的值；
 ## 优化思路
+* 异步（利用多线程并发提高CPU使用率）
+* 预加载（利用空闲时间提前执行耗时任务）
+* 按需加载（避免不必要的执行耗时）
+## 优化手段
 * 启动阶段任务分级执行：显示主界面之前必须执行的任务、显示主界面之后需要立即执行的任务、显示主界面之后可以延迟执行的任务；
 > 依赖显示主界面时机的任务可通过getWindow().getDecorView().post进行处理；
-* 使用工具分析启动路径上的耗时任务并评估延迟执行的可行性；
-> TraceView或Method Trace
 * UI渲染耗时优化
 > 异步inflate
 > 过度绘制优化
 > ViewStub按需绘制
-* 锁优化
-* 
+* 线程调度优化以及锁优化
+> android.os.Process.setThreadPriority(-10);
+* 使用工具分析启动路径上的耗时任务并评估延迟执行的可行性；
+> TraceView或Method Trace
+
 
 
 ## 参考文章
 [App启动速度优化之耗时检测处理](https://www.jianshu.com/p/a0e242d57360)
+[启动优化-耗时与线程调度优化](https://juejin.cn/post/7011104026322288648)
 
 # UI流畅度优化
 ## UI渲染优化
