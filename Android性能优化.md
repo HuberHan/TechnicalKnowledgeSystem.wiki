@@ -43,11 +43,12 @@
 ### 布局优化
 * 思路：减少布局层级、避免嵌套RelativeLayout、避免使用LinearLayout的weight属性、层级超过5需考虑优化层级；
 * 手段：
-> 使用merge减少布局嵌套层次，只能用于根布局；
-> 使用ViewStub实现View的按需创建和inflate，只能用于布局；
-> 使用include实现布局复用，对性能无影响，主要是减少重复的布局实现；
+1. 使用merge减少布局嵌套层次，只能用于根布局；
+2. 使用ViewStub实现View的按需创建和inflate，只能用于布局；
+3. 使用include实现布局复用，对性能无影响，主要是减少重复的布局实现；
 * 示例：ListView通过复用ContentView以及使用ViewHolder避免重复的findViewById；
-* 分析工具：Hierarchy Viewer（使用ViewServer来解决非root手机无法使用的问题）
+* 分析工具：
+1. Hierarchy Viewer（使用ViewServer来解决非root手机无法使用的问题）
 > 分析布局中的View层级情况以及每个View的测量、布局、绘制步骤的耗时程度；
 > 测量耗时严重可能是因为嵌套了RelativeLayout或者LinearLayout中使用weight属性；
 > 布局耗时严重可能是因为布局层级过深；
