@@ -20,8 +20,15 @@
 > 异步inflate
 > 过度绘制优化
 > ViewStub按需绘制
-* 线程调度优化以及锁优化
-> android.os.Process.setThreadPriority(-10);
+* 解决长耗时任务抢占CPU资源导致主线程得不到调度执行
+> 方案一：线程调度优化：android.os.Process.setThreadPriority(-10);
+> 方案二：耗时任务打散
+* 锁优化
+> 调用结果缓存
+> 绕过调用
+> 读写锁
+> 线程本地私有
+> 无锁编程
 * 使用工具分析启动路径上的耗时任务并评估延迟执行的可行性；
 > TraceView或Method Trace以及Systrace
 
