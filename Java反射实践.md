@@ -3,6 +3,9 @@
 * 获取当前类定义的所有字段：xxxClazz.getDeclaredField()
 * 获取父类定义的所有public字段：xxxClazz.getSuperclass().getFields()
 * 获取父类定义的所有字段：xxxClazz.getSuperclass().getDeclaredField()
+* 修改final字段：String类型的字段如果使用字符串常量初始化则无法修改，因为Java虚拟机会在调用点进行常量替换；（解决方法：将字段的初始化修改为表达式求值）
+* 修改final静态字段：无法直接修改，必须先将其Modifier.FINAL重置之后才能赋值，赋值完之后再设置回Modifier.FINAL；
+* 
 
 ## 实践案例
 ### 案例一：监控UI渲染任务调度
