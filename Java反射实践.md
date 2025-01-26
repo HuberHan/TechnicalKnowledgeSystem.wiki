@@ -1,6 +1,10 @@
 ## 反射API
 * 获取当前类定义的所有public字段：xxxClazz.getFields()
-### 反射工具类
+* 获取当前类定义的所有字段：xxxClazz.getDeclaredField()
+* 获取父类定义的所有public字段：xxxClazz.getSuperclass().getFields()
+* 获取父类定义的所有字段：xxxClazz.getSuperclass().getDeclaredField()
+
+## 反射工具类
 > 兼容解决Android Q版本开始的限制
 ```
 public class ReflectorUtil {
@@ -104,8 +108,8 @@ public class ReflectorUtil {
 }
 ```
 
-
-* 获取当前类定义的所有public字段
+## 反射实践案例
+### UI渲染流程Hook
 
 ```
 val clazzOfChoreographer = Class.forName("android.view.Choreographer")
@@ -113,7 +117,3 @@ val mHandlerField = clazzOfChoreographer.getDeclaredField("mHandler")
 mHandlerField?.isAccessible = true
 val choreographerOfMainThread = Choreographer.getInstance()
 ```
-
-* 获取当前类定义的所有字段：xxxClazz.getDeclaredField()
-* 获取父类定义的所有public字段：xxxClazz.getSuperclass().getFields()
-* 获取父类定义的所有字段：xxxClazz.getSuperclass().getDeclaredField()
