@@ -106,13 +106,11 @@ public class ReflectorUtil {
 
 
 * 获取当前类定义的所有public字段
-`
-val clazzOfChoreographer = Class.forName("android.view.Choreographer")
-val mHandlerField = clazzOfChoreographer.getDeclaredField("mHandler")
-mHandlerField?.isAccessible = true
-val choreographerOfMainThread = Choreographer.getInstance()
+`val clazzOfChoreographer = Class.forName("android.view.Choreographer")`
+`val mHandlerField = clazzOfChoreographer.getDeclaredField("mHandler")`
+`mHandlerField?.isAccessible = true`
+`val choreographerOfMainThread = Choreographer.getInstance()`
 
-`
 * 获取当前类定义的所有字段：xxxClazz.getDeclaredField()
 * 获取父类定义的所有public字段：xxxClazz.getSuperclass().getFields()
 * 获取父类定义的所有字段：xxxClazz.getSuperclass().getDeclaredField()
