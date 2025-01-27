@@ -22,7 +22,8 @@ public class ReflectorUtil {
             mGetDeclaredConstructorMethod = Class.class.getDeclaredMethod("getDeclaredConstructor", Class[].class);
             mForNameMethod = Class.class.getDeclaredMethod("forName", String.class);
         } catch (Throwable e) {
-            Log.e(TAG, e.)
+            StackTraceUtils.printLogE(e.getMessage());
+            StackTraceUtils.printStackTrace(e.getStackTrace())
         }
     }
 
@@ -112,10 +113,86 @@ public class ReflectorUtil {
 ### doFrame消息拦截分发处理
 
 ```
-val clazzOfChoreographer = Class.forName("android.view.Choreographer")
-val mHandlerField = clazzOfChoreographer.getDeclaredField("mHandler")
-mHandlerField?.isAccessible = true
-val choreographerOfMainThread = Choreographer.getInstance()
+public class DoFrameHooker {
+    private static volatile boolean isInited = false;
+    private static Handler sFrameHandler;
+    private static Object sFrameDisplayEventReceiver = null;
+    private static Printer mPrinter;
+    private static long[] frameArray;
+
+    private static final ProxyFrameHandler mProxyFrameHandler = new ProxyFrameHandler(Looper.getMainLooper());
+
+    public static synchronized void init(Choreographer choreographer) {
+        if (isInited) {
+            return;
+        }
+        try {
+            sFrameHandler = (Handler) DoubleReflector.readField(choreographer, "mHandler");
+            if (sFrameHandler == null) {
+                return;
+            }
+
+            sFrameDisplayEventReceiver = DoubleReflector.readField(choreographer, "mDisplayEventReceiver");
+            // 慢函数使用
+            mPrinter = (Printer) DoubleReflector.readField(Looper.getMainLooper(), "mLogging");
+            // 使用UnSafe强行替换
+            final long offset = UnsafeProxy.objectFieldOffset(DoubleReflector.getField(Choreographer.class, "mHandler"));
+            UnsafeProxy.putObject(choreographer, offset, mProxyFrameHandler);
+
+            Object frameInfo = DoubleReflector.readField(choreographer, "mFrameInfo");
+            if (frameInfo != null) {
+                if (Build.VERSION.SDK_INT >= 29) {
+                    frameArray = (long[]) DoubleReflector.readField(frameInfo, "frameInfo");
+                } else if (Build.VERSION.SDK_INT >= 23) {
+                    frameArray = (long[]) DoubleReflector.readField(frameInfo, "mFrameInfo");
+                }
+                if (Build.VERSION.SDK_INT >= 23) {
+                    if (frameArray == null) {
+                        reporter.onError(new IllegalStateException("frameArray"));
+                    }
+                }
+            }
+            isInited = true;
+        } catch (Throwable e) {
+            
+        }
+    }
+
+
+    /**
+     * android.view.Choreographer$FrameHandler的代理类
+     */
+    private static class ProxyFrameHandler extends Handler {
+
+        private String beginStr = "<";
+        private String endStr = ">";
+
+        public ProxyFrameHandler(Looper looper) {
+            super(looper);
+        }
+
+        @Override
+        public boolean sendMessageAtTime(final Message msg, long uptimeMillis) {
+            // 如果消息的callback是FrameDisplayEventReceiver类型，那么该消息就是doFrame消息
+            if (msg.getCallback() == sFrameDisplayEventReceiver) {
+                if (dispatchDoframe(msg, uptimeMillis)) {
+                    return true;
+                }
+                // 可以定制消息发送逻辑，比如不插入队列直接调用dispatchMessage处理，或者将消息插入队列的指定位置
+            }
+            return super.sendMessageAtTime(msg, uptimeMillis);
+
+        }
+
+        // 在分发处理消息之前可以拦截并通知相关的观察者或者业务方
+        private boolean dispatchDoframe(Message msg, long uptimeMillis) {
+            boolean dispatched = false;
+            // ...
+            return dispatched;
+        }
+
+    }
+}
 ```
 
 ### 遍历打印MessageQueue
@@ -177,5 +254,59 @@ object LooperHookUtil {
             StackTraceUtils.printStackTrace(e.stackTrace)
         }
     }
+
+    @SuppressLint("SoonBlockedPrivateApi", "DiscouragedPrivateApi")
+    fun hookCallbackForFrameHandler() {
+        val clazzOfChoreographer = Class.forName("android.view.Choreographer")
+        val choreographerOfMainThread = Choreographer.getInstance()
+        val mHandlerField = clazzOfChoreographer.getDeclaredField("mHandler").also {
+            it.isAccessible = true
+        }
+
+        val mHandlerOfMainChoreographer = mHandlerField.get(choreographerOfMainThread)
+        val clazzOfHandler = mHandlerOfMainChoreographer.javaClass.superclass
+        val mCallbackField = clazzOfHandler.getDeclaredField("mCallback").also {
+            it.isAccessible = true
+        }
+
+        val msgDoFrameFiled = clazzOfChoreographer.getDeclaredField("MSG_DO_FRAME").also {
+            it.isAccessible = true
+        }
+        val msgDoScheduleVsyncFiled = clazzOfChoreographer.getDeclaredField("MSG_DO_SCHEDULE_VSYNC").also {
+            it.isAccessible = true
+        }
+        val msgDoScheduleCallbackFiled = clazzOfChoreographer.getDeclaredField("MSG_DO_SCHEDULE_CALLBACK").also {
+            it.isAccessible = true
+        }
+        val msgDoFrame = msgDoFrameFiled.get(choreographerOfMainThread)
+        val msgDoScheduleVsync = msgDoScheduleVsyncFiled.get(choreographerOfMainThread)
+        val msgDoScheduleCallback = msgDoScheduleCallbackFiled.get(choreographerOfMainThread)
+        mCallbackField.set(
+            mHandlerOfMainChoreographer,
+            object : android.os.Handler.Callback {
+                override fun handleMessage(msg: Message): Boolean {
+                    when (msg.what) {
+                        msgDoFrame -> {
+                            StackTraceUtils.printLogI("MSG_DO_FRAME object:${msg.obj} target:${msg.target}")
+                        }
+
+                        msgDoScheduleVsync -> {
+                            StackTraceUtils.printLogI("MSG_DO_SCHEDULE_VSYNC target:${msg.target} ")
+                        }
+
+                        msgDoScheduleCallback -> {
+                            StackTraceUtils.printLogI("MSG_DO_SCHEDULE_CALLBACK target:${msg.target} ")
+                        }
+
+                        else -> {
+                            StackTraceUtils.printLogI("other")
+                        }
+                    }
+                    return false
+                }
+            },
+        )
+    }
+
 }
 ```
