@@ -109,11 +109,73 @@ public class ReflectorUtil {
 ```
 
 ## 反射实践案例
-### UI渲染流程Hook
+### doFrame消息拦截分发处理
 
 ```
 val clazzOfChoreographer = Class.forName("android.view.Choreographer")
 val mHandlerField = clazzOfChoreographer.getDeclaredField("mHandler")
 mHandlerField?.isAccessible = true
 val choreographerOfMainThread = Choreographer.getInstance()
+```
+
+### 遍历打印MessageQueue
+```
+object LooperHookUtil {
+    private var mainLooper: Looper = Looper.getMainLooper()
+    private var messageQueueClazz: Class<*>? = null
+    private var mMessagesField: Field? = null
+    private var messageClazz: Class<*>? = null
+    private var nextField: Field? = null
+    private var mQueueOfMainLooper: MessageQueue? = null
+    private var FLAG_ASYNCHRONOUS: Int = 0
+
+    init {
+        try {
+            mQueueOfMainLooper = DoubleReflector.readField(mainLooper, "mQueue") as MessageQueue?
+            messageQueueClazz = DoubleReflector.getClass("android.os.MessageQueue")
+            mMessagesField = messageQueueClazz?.getDeclaredField("mMessages")
+            mMessagesField?.isAccessible = true
+            messageClazz = DoubleReflector.getClass("android.os.Message")
+            nextField = messageClazz?.getDeclaredField("next")
+            nextField?.isAccessible = true
+
+            DoubleReflector.getField(messageClazz,"FLAG_ASYNCHRONOUS")?.let {
+                it.isAccessible = true
+                FLAG_ASYNCHRONOUS = it.get(null) as Int
+            }
+        } catch (e: Throwable) {
+            StackTraceUtils.printLogE(e.message)
+            StackTraceUtils.printStackTrace(e.stackTrace)
+        }
+    }
+
+
+    fun traverseMessageQueue() {
+        try {
+            val mMessages = mMessagesField?.get(mQueueOfMainLooper) as Message?
+            mMessages?.let {
+                var message: Message? = it
+                while (message != null) {
+                    val target = DoubleReflector.readField(message, "target")
+                    val callback = DoubleReflector.readField(message, "callback")
+                    val enqueueTimeMillis = DoubleReflector.readField(message, "when")
+                    val flags = DoubleReflector.readField(message, "flags") as Int?
+                    var isAsynchronous = false
+                    flags?.let {
+                        isAsynchronous = flags and FLAG_ASYNCHRONOUS != 0
+                    }
+                    if (target == null) {
+                        StackTraceUtils.printLogE("this is a sync barrie and callback=$callback when=$enqueueTimeMillis isAsynchronous=$isAsynchronous")
+                    } else {
+                        StackTraceUtils.printLog("target=$target callback=$callback when=$enqueueTimeMillis isAsynchronous=$isAsynchronous")
+                    }
+                    message = nextField?.get(message) as Message?
+                }
+            }
+        } catch (e: Throwable) {
+            StackTraceUtils.printLogE(e.message)
+            StackTraceUtils.printStackTrace(e.stackTrace)
+        }
+    }
+}
 ```
