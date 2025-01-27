@@ -107,6 +107,70 @@ public class ReflectorUtil {
     }
 
 }
+
+
+public class UnsafeProxy {
+
+    private static Class sUnsafeClass;
+    private static Object sUnsafe;
+
+    static {
+        try {
+            sUnsafeClass = Class.forName("sun.misc.Unsafe");
+            sUnsafe = getUnsafe(sUnsafeClass);
+        } catch (ClassNotFoundException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public static Object getUnsafe(Class<?> clazz) {
+        Method method = getMethod(clazz, "getUnsafe");
+        return invokeStaticMethod(method);
+    }
+
+
+    public static long objectFieldOffset(Field field) {
+        Method method = getMethod(sUnsafeClass, "objectFieldOffset", Field.class);
+        Object obj = invokeMethod(method, sUnsafe, field);
+        return obj == null ? 0 : (Long) obj;
+    }
+
+
+    public static long putObject(Object object, long offset, Object newValue) {
+        Method method = getMethod(sUnsafeClass, "putObject", Object.class, long.class, Object.class);
+        Object obj = invokeMethod(method, sUnsafe, object, offset, newValue);
+        return obj == null ? 0 : (Long) obj;
+    }
+
+    public static Method getMethod(Class<?> clazz, String methodName, Class<?>... values) {
+        Method method = null;
+        try {
+            if (values != null) {
+                method = clazz.getDeclaredMethod(methodName, values);
+            } else {
+                method = clazz.getDeclaredMethod(methodName);
+            }
+        } catch (NoSuchMethodException e) {
+            e.printStackTrace();
+        }
+        return method;
+    }
+
+    public static Object invokeStaticMethod(Method method, Object... values) {
+        return invokeMethod(method, null, values);
+    }
+
+    public static Object invokeMethod(Method method, Object classValue, Object... values) {
+        if (method != null) {
+            try {
+                return method.invoke(classValue, values);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        }
+        return null;
+    }
+}
 ```
 
 ## 反射实践案例
