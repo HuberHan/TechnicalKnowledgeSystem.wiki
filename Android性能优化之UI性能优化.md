@@ -12,26 +12,26 @@ Android渲染机制要求应用每次更新屏幕的耗时必须小于等于设�
 ![image](https://github.com/user-attachments/assets/55d4c32c-493d-4b4f-b263-977f77c997ea)
 
 ### 渲染流程优化
-* 思路：通过分析每一帧的耗时分布来确定主要耗时阶段，然后使用TraceView对相关阶段进行进一步的耗时分析；
-* 分析工具：设置 -> 开发者选项 -> GPU渲染工具 -> 显示条形图
+优化思路：通过分析每一帧的耗时分布来确定主要耗时阶段，然后使用TraceView对相关阶段进行进一步的耗时分析；
+
+分析工具：设置 -> 开发者选项 -> GPU渲染工具 -> 显示条形图
 
 ### UI布局优化
-* 思路：减少布局层级、避免嵌套RelativeLayout、避免使用LinearLayout的weight属性、层级超过5需考虑优化层级；
-* 手段：
-1. 使用merge减少布局嵌套层次，只能用于根布局；
-2. 使用ViewStub实现View的按需创建和inflate，只能用于布局；
-3. 使用include实现布局复用，对性能无影响，主要是减少重复的布局实现；
-* 示例：ListView通过复用ContentView以及使用ViewHolder避免重复的findViewById；
-* 分析工具：
-1. Hierarchy Viewer（使用ViewServer来解决非root手机无法使用的问题）
+优化思路：减少布局层级、避免嵌套RelativeLayout、避免使用LinearLayout的weight属性、层级超过5层需考虑优化层级；
 
-> 分析布局中的View层级情况以及每个View的测量、布局、绘制步骤的耗时程度；
+分析工具：Hierarchy Viewer（使用ViewServer来解决非root手机无法使用的问题）
+1. 分析布局中的View层级情况以及每个View的测量、布局、绘制步骤的耗时程度；
+2. 测量耗时严重可能是因为嵌套了RelativeLayout或者LinearLayout中使用weight属性；
+3. 布局耗时严重可能是因为布局层级过深；
+4. 绘制耗时严重可能和自定义View的onDraw逻辑有关或者过度绘制情况比较严重；
 
-> 测量耗时严重可能是因为嵌套了RelativeLayout或者LinearLayout中使用weight属性；
+优化手段：
+1. 使用merge标签减少布局嵌套层次，只能用于根布局；
+2. 使用ViewStub标签对子布局进行按需加载，只能用于布局；
+3. 使用include标签实现布局复用，对性能无影响，主要是减少重复的布局实现；
 
-> 布局耗时严重可能是因为布局层级过深；
-
-> 绘制耗时严重可能和自定义View的onDraw逻辑有关或者过度绘制情况比较严重；
+示例：
+1. ListView通过复用ContentView以及使用ViewHolder避免重复的findViewById；
 
 * 参考资料：https://www.jianshu.com/p/4f44a178c547
 
