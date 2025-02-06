@@ -377,6 +377,8 @@ object LooperHookUtil {
 ### 属性动画统一调度
 属性动画是统一由AnimationHandler进行统一调度和更新的，内部主要通过类型为AnimationFrameCallbackProvider的成员变量mProvider向Choreographer提交任务，保证每一帧都能对注册过的属性动画进行更新。因此，如果想要对属性动画的更新频率进行管控，那么就需要对成员变量mProvider进行反射替换。但是AnimationFrameCallbackProvider是被添加上@hide的注解的接口，因此无法静态定义其子类，所以，直接反射替换是行不通的，这种情况下，可以通过JDK动态代理在运行期进行代理类的生成，再经过反射对成员变量mProvider进行替换。
 
+[JDK动态代理实现原理](https://juejin.cn/post/6974018412158664734)
+
 
 ```
 public class AnimationFrameCallbackProviderHookUtil {
@@ -449,3 +451,5 @@ public class AnimationFrameCallbackProviderHookUtil {
 }
 
 ```
+
+
