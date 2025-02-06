@@ -4,6 +4,9 @@
 * 获取父类定义的所有public字段：xxxClazz.getSuperclass().getFields()
 * 获取父类定义的所有字段：xxxClazz.getSuperclass().getDeclaredField()
 
+## 反射原理
+[Java反射机制](https://juejin.cn/post/6889833658669072397)
+
 ## 反射工具类
 > 兼容解决Android Q版本开始的限制
 ```
