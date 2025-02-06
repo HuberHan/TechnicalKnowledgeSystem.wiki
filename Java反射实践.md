@@ -259,7 +259,7 @@ public class DoFrameHooker {
 }
 ```
 
-### 遍历打印MessageQueue
+### 遍历打印主线程的MessageQueue
 ```
 object LooperHookUtil {
     private var mainLooper: Looper = Looper.getMainLooper()
@@ -373,4 +373,79 @@ object LooperHookUtil {
     }
 
 }
+```
+### 属性动画统一调度
+属性动画是统一由AnimationHandler进行统一调度和更新的，内部主要通过类型为AnimationFrameCallbackProvider的成员变量mProvider向Choreographer提交任务，保证每一帧都能对注册过的属性动画进行更新。因此，如果想要对属性动画的更新频率进行管控，那么就需要对成员变量mProvider进行反射替换。但是AnimationFrameCallbackProvider是被添加上@hide的注解的接口，因此无法静态定义其子类，所以，直接反射替换是行不通的，这种情况下，可以通过JDK动态代理在运行期进行代理类的生成，再经过反射对成员变量mProvider进行替换。
+
+
+```
+public class AnimationFrameCallbackProviderHookUtil {
+    private static AtomicBoolean hasInited = new AtomicBoolean(false);
+    private static Class animationHandlerClazz;
+    private static Method getProviderMethod;
+    private static Object animationHandler;
+
+    public static void init() {
+        if (Looper.getMainLooper().getThread() == Looper.myLooper().getThread()) {
+            if (hasInited.compareAndSet(false, true)) {
+                try {
+                    animationHandlerClazz = DoubleReflector.getClass("android.animation.AnimationHandler");
+                    Method getInstanceMethod = animationHandlerClazz.getDeclaredMethod("getInstance");
+                    animationHandler = getInstanceMethod.invoke(null);
+
+                    getProviderMethod = animationHandlerClazz.getDeclaredMethod("getProvider");
+                    getProviderMethod.setAccessible(true);
+                    Object originProvider = getProviderMethod.invoke(animationHandler);
+                    if (originProvider == null) {
+                        StackTraceUtils.printLogE("originProvider is null");
+                    } else {
+                        StackTraceUtils.printLog("originProvider is " + originProvider.getClass().getSimpleName());
+                    }
+
+                    if (originProvider != null) {
+                        StackTraceUtils.printLogW(originProvider.getClass().getSimpleName());
+                        ClassLoader classLoader = originProvider.getClass().getClassLoader();
+                        Class[] interfaces = originProvider.getClass().getInterfaces();
+                        for (Class itf: interfaces) {
+                            StackTraceUtils.printLogW(itf.getSimpleName());
+                        }
+                        AnimationFrameCallbackProviderHandler handler = new AnimationFrameCallbackProviderHandler(originProvider);
+                        Object proxy = Proxy.newProxyInstance(classLoader, interfaces, handler);
+                        final long offset = UnsafeProxy.objectFieldOffset(DoubleReflector.getField(animationHandlerClazz, "mProvider"));
+                        UnsafeProxy.putObject(animationHandler, offset, proxy);
+                    }
+
+                    Object provider = getProviderMethod.invoke(animationHandler);
+                    if (provider == null) {
+                        StackTraceUtils.printLogE("provider is null");
+                    } else {
+                        StackTraceUtils.printLog("provider is " + provider.getClass().getSimpleName());
+                    }
+                } catch (Exception e) {
+                    StackTraceUtils.printLogE(e.getMessage());
+                    StackTraceUtils.printStackTrace(e.getStackTrace());
+                }
+            }
+        } else {
+            StackTraceUtils.printLogE("init on non-main thread!!!");
+        }
+    }
+
+    private static class AnimationFrameCallbackProviderHandler implements InvocationHandler {
+        private final Object target;
+
+        AnimationFrameCallbackProviderHandler(Object target) {
+            this.target = target;
+        }
+
+        @Override
+        public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+            StackTraceUtils.printLogI(method.getName() + " is invoked");
+            Object result = method.invoke(target, args);
+            StackTraceUtils.printLogI(method.getName() + " is invoked and return " + result);
+            return result;
+        }
+    }
+}
+
 ```
