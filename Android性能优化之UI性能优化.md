@@ -82,6 +82,17 @@ Android渲染机制要求应用每次更新屏幕的耗时必须小于等于设�
 
 UI线程的优先级如果有需要也可以提升优先级，比如为了提升滑动阶段的流畅度，那么可以在滑动开始时将UI线程优先级提升，在滑动结束之后再回归原有的优先级；
 
+```
+object ThreadPriorityUtil {
+    @UiThread
+    fun exchangePriorityForUiAndPlayThread() {
+        val originPriorityOfPlayThread = Process.getThreadPriority(TTLivePlayer2.currentPlayThread.threadId)
+        Process.setThreadPriority(TTLivePlayer2.currentPlayThread.threadId, Process.getThreadPriority(Process.myTid()))
+        Process.setThreadPriority(originPriorityOfPlayThread)
+    }
+}
+```
+
 ### 线程调度优化
 分析卡顿发生时的CPU使用率（CPU使用率：在足够短的时间间隔内采集两次CPU的使用信息，分别计算这个时间间隔内的CPU使用时长和CPU空闲时长，得出CPU使用率）
 
