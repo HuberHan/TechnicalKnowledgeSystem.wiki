@@ -1,5 +1,7 @@
 Choreographer是Android中用于UI渲染的核心类，在整个渲染显示系统中扮演承上启下的角色，承上主要是负责VSYNC信号到达App进程之后接收和处理各种更新消息或者回调，启下主要是负责请求SystemServer进程调度和接收VSYNC信号。一般来说，业务开发过程中不需要接触Choreographer，但是在一些性能优化的场景下，可能会利用Choreographer机制来实现一些优化的目的。
 
+比如，想要将某个主线程任务提前至绘制之前完成，或者想要将某个主线程任务延迟至绘制之后完成，这个时候就需要借助Choreographer来实现对应的功能了。而Choreographer是系统类，并且是线程私有的，因此我们可以通过反射来调用Choreographer的方法，进而实现优化的目的。
+
 ```
 object ChoreographerUtil {
     private var CALLBACK_COMMIT = 4
