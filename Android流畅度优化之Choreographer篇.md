@@ -1,0 +1,107 @@
+Choreographer是Android中用于UI渲染的核心类，在整个渲染显示系统中扮演承上启下的角色，承上主要是负责VSYNC信号到达App进程之后接收和处理各种更新消息或者回调，启下主要是负责请求SystemServer进程调度和接收VSYNC信号。
+
+```
+object ChoreographerUtil {
+    private var CALLBACK_COMMIT = 4
+    private const val CALLBACK_INPUT = 0 // Choreographer.CALLBACK_INPUT
+
+    private var mainChoreographer: Choreographer? = null
+    private var postCallbackDelayedMethod: Method? = null
+    private val commitCallback = Runnable {}
+
+    private var hasInit = AtomicBoolean()
+
+    fun init() {
+        if (Thread.currentThread() != Looper.getMainLooper().thread) {
+            return
+        }
+        if (hasInit.compareAndSet(false, true)) {
+            postCallbackDelayedMethod = getMethodPostCallbackDelayed()
+
+            mainChoreographer = Choreographer.getInstance()
+
+            // 尝试反射调用，如果反射失败，说明CALLBACK_COMMIT的值不对，调整后再次重试，但是随着Android版本升级需要确认CALLBACK_COMMIT的取值范围是否有调整
+            while (CALLBACK_COMMIT >= 0) {
+                try {
+                    postCallbackDelayedMethod!!.invoke(
+                        mainChoreographer,
+                        CALLBACK_COMMIT,
+                        commitCallback,
+                        null,
+                        0
+                    )
+                    break
+                } catch (e: Exception) {
+                    if (CALLBACK_COMMIT == 0) {
+                        postCallbackDelayedMethod = null
+                    }
+                    CALLBACK_COMMIT--
+                }
+            }
+        }
+    }
+
+    fun postOnCommit(runnable: Runnable): Boolean {
+        if (!hasInit.get() || postCallbackDelayedMethod == null) {
+            return false
+        }
+
+        var result = false
+        try {
+            postCallbackDelayedMethod!!.invoke(
+                mainChoreographer,
+                CALLBACK_COMMIT,
+                runnable,
+                null,
+                0
+            )
+            result = true
+        } catch (e: Throwable) {
+            StackTraceUtils.printStackTrace("postOnCommit occurs exception: " + e.message)
+        }
+        return result
+    }
+
+    /**
+     * Posts a callback to run on the next frame
+     */
+    fun postOnCommitToNextFrame(runnable: Runnable): Boolean {
+        if (!hasInit.get() || postCallbackDelayedMethod == null) {
+            return false
+        }
+        var result = false
+        try {
+            val runnableForInput = Runnable {
+                postCallbackDelayedMethod?.invoke(mainChoreographer, CALLBACK_COMMIT, runnable, null, 0)
+            }
+
+            postCallbackDelayedMethod?.let {
+                it.invoke(mainChoreographer, CALLBACK_INPUT, runnableForInput, null, 0)
+                result = true
+            }
+        } catch (t: Throwable) {
+            StackTraceUtils.printStackTrace("postOnCommitToNextFrame occurs exception: " + t.message)
+        }
+        return result
+    }
+
+
+    @SuppressLint("SoonBlockedPrivateApi")
+    private fun getMethodPostCallbackDelayed(): Method? {
+        return try {
+            val clazz = Class.forName("android.view.Choreographer")
+            val method: Method? = clazz.getDeclaredMethod(
+                "postCallbackDelayed",
+                Int::class.javaPrimitiveType,
+                Runnable::class.java,
+                Any::class.java,
+                Long::class.javaPrimitiveType
+            )
+            method?.isAccessible = true
+            method
+        } catch (e: Throwable) {
+            null
+        }
+    }
+}
+```
