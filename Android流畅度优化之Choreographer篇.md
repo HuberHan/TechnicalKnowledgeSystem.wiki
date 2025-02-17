@@ -107,3 +107,8 @@ object ChoreographerUtil {
     }
 }
 ```
+
+
+
+### 应用启动/首帧优化
+[应用启动优化手段之消息调度框架](https://juejin.cn/post/7217664665090080826)
