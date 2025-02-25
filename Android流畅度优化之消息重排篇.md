@@ -51,13 +51,14 @@ object LooperHookUtil {
     }
 
     fun syncToMoveSyncBarrierToHead() {
+//        StackTraceUtils.printStackTrace("syncToMoveSyncBarrierToHead is invoked")
         if (!hasInited.get()) {
             init()
         }
 
         queueOfMainLooper?.let {
             synchronized(it) {
-                moveSyncBarrierToHead(false)
+                moveSyncBarrierToHead(true)
             }
         }
     }
@@ -68,16 +69,19 @@ object LooperHookUtil {
             var syncBarrier: Message? = null
 
             var preMessage: Message? = null
-            val messages = messagesField?.get(queueOfMainLooper) as Message?
-            messages?.let {
+            val firstMessage = messagesField?.get(queueOfMainLooper) as Message?
+            firstMessage?.let {
                 if (isDebug) {
 //                    StackTraceUtils.printLogI(">>>>>>>>>>>>>>>>>>>>>>>>>>>>> begin to print all messages before move <<<<<<<<<<<<<<<<<<<<<<<<<<<<<")
-                    syncToTraverseMessageQueue()
+                    traverseMessageQueue()
                 }
                 var message: Message? = it
                 while (message != null) {
                     val target = DoubleReflector.readField(message, "target")
                     if (target == null) {
+                        if (firstMessage == message) {
+                            break
+                        }
                         syncBarrier = message
                     } else {
                         val flags = DoubleReflector.readField(message, "flags") as Int?
@@ -101,22 +105,18 @@ object LooperHookUtil {
             }
             syncBarrier?.let {
                 if (canMove) {
-                    queueOfMainLooper?.let { messageQueue ->
-                        synchronized(messageQueue) {
-                            if (syncBarrier != messages) {
-                                val next = nextField?.get(syncBarrier) as Message?
-                                nextField?.set(preMessage, next)
-                                nextField?.set(syncBarrier, messages)
-                                messagesField?.set(queueOfMainLooper, syncBarrier)
+                    if (syncBarrier != firstMessage) {
+                        val next = nextField?.get(syncBarrier) as Message?
+                        nextField?.set(preMessage, next)
+                        nextField?.set(syncBarrier, firstMessage)
+                        messagesField?.set(queueOfMainLooper, syncBarrier)
 //                                whenField?.set(syncBarrier, -1)
-                                // trigger the looper of the main thread
-                                mainHandler.sendEmptyMessageAtTime(-1, -1)
-                            }
-                        }
+                        // trigger the looper of the main thread
+                        mainHandler.sendEmptyMessageAtTime(-1, -1)
                     }
                     if (isDebug) {
 //                        StackTraceUtils.printLogI(">>>>>>>>>>>>>>>>>>>>>>>>>>>>> begin to print all messages after move <<<<<<<<<<<<<<<<<<<<<<<<<<<<<")
-                        syncToTraverseMessageQueue()
+                        traverseMessageQueue()
                     }
                 }
             }
@@ -125,27 +125,21 @@ object LooperHookUtil {
         }
     }
 
-    private fun syncToTraverseMessageQueue(moveToHead: Boolean = false) {
-        queueOfMainLooper?.let {
-            synchronized(it) {
-                traverseMessageQueue(moveToHead)
-            }
-        }
-    }
-
-    private fun traverseMessageQueue(moveToHead: Boolean = false) {
+    private fun traverseMessageQueue() {
         if (!hasInited.get()) {
             init()
         }
         try {
-            var canMove = false
-            var preMessage: Message? = null
-            var syncBarrier: Message? = null
-            val messages = messagesField?.get(queueOfMainLooper) as Message?
-            messages?.let {
-//                StackTraceUtils.printLogI(">>>>>>>>>>>>>>>>>>>>>>>>>>>>> begin to print all messages <<<<<<<<<<<<<<<<<<<<<<<<<<<<<")
+            val firstMessage = messagesField?.get(queueOfMainLooper) as Message?
+            firstMessage?.let {
                 var message: Message? = it
+                var count = 0
+                var hasSyncBarrier = false
+                var syncBarrierPosition = 0
+                var hasDoFrame = false
+                var doFramePosition = 0
                 while (message != null) {
+                    count++
                     val target = DoubleReflector.readField(message, "target")
                     val callback = DoubleReflector.readField(message, "callback")
                     val enqueueTimeMillis = DoubleReflector.readField(message, "when")
@@ -156,39 +150,31 @@ object LooperHookUtil {
                         isAsynchronous = flags and flagAsynchronous != 0
                     }
                     if (target == null) {
-//                        StackTraceUtils.printLogE("this is a sync barrier and callback=$callback arg1=$arg1 when=$enqueueTimeMillis")
-                        syncBarrier = message
-                        if (moveToHead) {
-                            break
+                        if (firstMessage == message) {
+                            return@let
                         }
+                        hasSyncBarrier = true
+                        syncBarrierPosition = count
+                        StackTraceUtils.printLogE("this is a sync barrier at $count and when=$enqueueTimeMillis callback=$callback arg1=$arg1")
                     } else if (isAsynchronous) {
                         if (sFrameDisplayEventReceiver == callback) {
-                            canMove = true
-//                            StackTraceUtils.printLogW("this is a asynchronous msg for doFrame and callback=$callback arg1=$arg1 when=$enqueueTimeMillis")
+                            StackTraceUtils.printLogE("this is a asynchronous msg for doFrame at $count and when=$enqueueTimeMillis callback=$callback arg1=$arg1")
+                            hasDoFrame = true
+                            doFramePosition = count
                         } else {
-//                            StackTraceUtils.printLogW("this is a asynchronous msg and callback=$callback arg1=$arg1 when=$enqueueTimeMillis")
+//                            StackTraceUtils.printLogW("this is a asynchronous msg and when=$enqueueTimeMillis callback=$callback arg1=$arg1")
                         }
                     } else {
-//                        StackTraceUtils.printLog("target=$target callback=$callback when=$enqueueTimeMillis")
+//                        StackTraceUtils.printLog("this is a synchronous msg and when=$enqueueTimeMillis target=$target callback=$callback")
                     }
-                    preMessage = message
+                    if (hasSyncBarrier && hasDoFrame) {
+                        StackTraceUtils.printLogE("there are ${abs(syncBarrierPosition - doFramePosition)} messages between sync barrier and doFrame")
+                        break
+                    }
                     message = nextField?.get(message) as Message?
                 }
-//                StackTraceUtils.printLogI(">>>>>>>>>>>>>>>>>>>>>>>>>>>>> end to print all messages <<<<<<<<<<<<<<<<<<<<<<<<<<<<<")
+//                StackTraceUtils.printLogE("traverseMessageQueue count=$count")
             }
-            syncBarrier?.let {
-                if (moveToHead && canMove) {
-                    if (syncBarrier != messages) {
-//                        StackTraceUtils.printLogI("move the sync barrier to the head of message queue")
-                        val next = nextField?.get(syncBarrier) as Message?
-                        nextField?.set(preMessage, next)
-                        nextField?.set(syncBarrier, messages)
-                        messagesField?.set(queueOfMainLooper, syncBarrier)
-                        traverseMessageQueue()
-                    }
-                }
-            }
-
         } catch (e: Throwable) {
 //            StackTraceUtils.printLogE(e.message)
 //            StackTraceUtils.printStackTrace(e.stackTrace)
