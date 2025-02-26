@@ -1,0 +1,1 @@
+[SharedPreference耗时优化](https://juejin.cn/post/7054766647026352158)
