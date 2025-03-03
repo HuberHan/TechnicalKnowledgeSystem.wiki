@@ -454,5 +454,5 @@ public class AnimationFrameCallbackProviderHookUtil {
 }
 
 ```
-
-
+### 监控Android消息调度
+[监控Android Looper调度Message的另一种姿势](https://juejin.cn/post/7139741012456374279)
