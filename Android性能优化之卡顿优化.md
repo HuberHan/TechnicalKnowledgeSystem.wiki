@@ -33,6 +33,8 @@
 * 过度绘制；
 * 不必要的UI刷新；
 
+> [Android UI性能优化](https://github.com/HuberHan/TechnicalKnowledgeSystem/wiki/Android%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96%E4%B9%8BUI%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96)
+
 ### 系统层面
 * CPU调度问题
 
