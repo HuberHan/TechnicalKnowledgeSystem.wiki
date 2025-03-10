@@ -32,8 +32,11 @@
 * 布局未按需加载；
 * 过度绘制；
 * 不必要的UI刷新；
+* 线程使用不合理导致主线程执行非UI任务的耗时过长；
 
 > [Android UI性能优化](https://github.com/HuberHan/TechnicalKnowledgeSystem/wiki/Android%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96%E4%B9%8BUI%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96)
+
+> [Android 线程优化](https://github.com/HuberHan/TechnicalKnowledgeSystem/wiki/Android%E6%B5%81%E7%95%85%E5%BA%A6%E4%BC%98%E5%8C%96%E4%B9%8B%E7%BA%BF%E7%A8%8B%E4%BC%98%E5%8C%96)
 
 ### 系统层面
 * CPU调度问题
