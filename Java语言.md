@@ -9,7 +9,16 @@
 8. ==与equals方法的区别？
 9. hashCode方法与equals方法的关系？
 10. String/StringBuilder/StringBuffer的区别？
-11. 字符串常量池的理解？
+* String类的内部是通过final修饰的字符数组/byte数组实现数据存储的，在创建之后数组不能更换，此外String类是final修饰的类，不可以继承；
+* StringBuilder/StringBuffer类的内部是通过字符数组实现数据存储的，相比String类而言，StringBuilder/StringBuffer类的字符数组不是final修饰的，因此可以动态更换；
+* StringBuffer、String是线程安全的，StringBuffer是通过synchronized关键字修饰方法实现的线程安全，String是通过final修饰类实现的线程安全；StringBuilder不是线程安全的；
+* 操作耗时：StringBuffer > StringBuffer > String；
+11. 字符串常量池的理解？String的intern方法的作用？
+* Java虚拟机内存中的一块存储区域，创建String对象之前会先检查字符串常量池，如果存在相同的字符串那么直接返回；JDK 1.6及之前的版本是在方法区，JDK 1.7开始是在堆内存；
+* String的intern方法会从字符串常量池中查询字符串是否已存在，如果不存在会将创建的字符串放入字符串常量池，然后返回字符串；
+12. 编译器对String操作做了哪些优化？
+* 使用+进行拼接的字符串是转换成StringBuilder进行拼接得到的；
+* 字符串常量之间通过+拼接是直接生成拼接之后的字符串常量的；
 12. Java异常机制与异常的分类？
 13. 泛型的实现原理？
 * 泛型的实现方式一般分为类型膨胀和类型擦除
