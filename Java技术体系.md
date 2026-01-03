@@ -29,6 +29,9 @@
 
 ## 执行引擎
 
-## 
+## 编译
+### 条件编译
+通过if语句和常量来实现代码的选择性编译，即if语句中的常量的值为false，对应的代码块将不会被编译到产物中；
+[Java中的条件编译](https://gityuan.com/2015/07/26/java-condition-compile/)
 
 # Java
