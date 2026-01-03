@@ -104,6 +104,7 @@ object ThreadPriorityUtil {
 
 相关资料：
 1. [Android的离奇陷阱 — 设置线程优先级导致的微信卡顿惨案](https://mp.weixin.qq.com/s?__biz=MzAwNDY1ODY2OQ==&mid=2649287770&idx=1&sn=998eb13dd12ccee5484825e9afb29d7c&chksm=8334c8d8b44341ce0da819bbf3f6a9eb2baca4fc791cdb0cae51f9e58a65a46dbdbe83601192&cur_album_id=1884394569690103815&scene=189#wechat_redirect)
+2. [理解Android线程创建流程](https://gityuan.com/2016/09/24/android-thread/)
 
 ### 线程调度优化
 分析卡顿发生时的CPU使用率（CPU使用率：在足够短的时间间隔内采集两次CPU的使用信息，分别计算这个时间间隔内的CPU使用时长和CPU空闲时长，得出CPU使用率）
