@@ -5,6 +5,8 @@
 
 # Java虚拟机
 ## 跨平台基石
+### 跨语言交互
+[Android JNI原理分析](https://gityuan.com/2016/05/28/android-jni/)
 
 ## 内存管理
 
